@@ -13,7 +13,10 @@ class TestConsoleParameterizedCreate(unittest.TestCase):
 
     def tearDown(self):
         """Remove file.json if created during FileStorage tests."""
-        if os.environ.get("HBNB_TYPE_STORAGE") != "db" and os.path.exists("file.json"):
+        if (
+            os.environ.get("HBNB_TYPE_STORAGE") != "db"
+            and os.path.exists("file.json")
+        ):
             os.remove("file.json")
 
     def _run(self, line):

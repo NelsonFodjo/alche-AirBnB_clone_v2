@@ -27,7 +27,10 @@ class BaseModel:
             for key, value in kwargs.items():
                 if key == "__class__":
                     continue
-                if key in ("created_at", "updated_at") and isinstance(value, str):
+                if (
+                    key in ("created_at", "updated_at")
+                    and isinstance(value, str)
+                ):
                     value = datetime.strptime(value, time_fmt)
                 setattr(self, key, value)
 

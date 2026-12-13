@@ -15,7 +15,7 @@ from models.review import Review
 
 
 class HBNBCommand(cmd.Cmd):
-    """Command interpreter supporting parameterized create and storage engines."""
+    """Command interpreter supporting parameterized create and storage."""
 
     prompt = "(hbnb) "
     CLASSES = {
@@ -43,8 +43,12 @@ class HBNBCommand(cmd.Cmd):
 
     @staticmethod
     def _parse_param_value(raw_val):
-        """Parse a <value> token into str, float, or int; return None if invalid."""
-        if len(raw_val) >= 2 and raw_val.startswith('"') and raw_val.endswith('"'):
+        """Parse a <value> token into str, float, or int."""
+        if (
+            len(raw_val) >= 2
+            and raw_val.startswith('"')
+            and raw_val.endswith('"')
+        ):
             inner = raw_val[1:-1]
             # Validate unescaped double quotes inside string
             i = 0
@@ -61,7 +65,7 @@ class HBNBCommand(cmd.Cmd):
                         elif nxt == "\\":
                             unescaped.append("\\")
                         else:
-                            unescaped.append("\" + nxt)
+                            unescaped.append("\\" + nxt)
                         i += 2
                     else:
                         return None
