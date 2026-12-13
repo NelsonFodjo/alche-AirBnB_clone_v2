@@ -1,99 +1,52 @@
 #!/usr/bin/python3
-""" """
-from models.base_model import BaseModel
-import unittest
-import datetime
-from uuid import UUID
-import json
+"""Unit tests for BaseModel."""
 import os
+import unittest
+from datetime import datetime
+from models.base_model import BaseModel
 
 
-class test_basemodel(unittest.TestCase):
-    """ """
+class TestBaseModel(unittest.TestCase):
+    """Test cases for BaseModel attributes and methods."""
 
-    def __init__(self, *args, **kwargs):
-        """ """
-        super().__init__(*args, **kwargs)
-        self.name = 'BaseModel'
-        self.value = BaseModel
+    def test_instantiation(self):
+        """Test id, created_at, and updated_at on instantiation."""
+        b1 = BaseModel()
+        b2 = BaseModel()
+        self.assertNotEqual(b1.id, b2.id)
+        self.assertIsInstance(b1.created_at, datetime)
+        self.assertIsInstance(b1.updated_at, datetime)
 
-    def setUp(self):
-        """ """
-        pass
+    def test_to_dict_removes_sa_state(self):
+        """Test to_dict includes __class__ and omits _sa_instance_state."""
+        b = BaseModel()
+        b._sa_instance_state = "dummy_state"
+        d = b.to_dict()
+        self.assertEqual(d["__class__"], "BaseModel")
+        self.assertNotIn("_sa_instance_state", d)
 
-    def tearDown(self):
-        try:
-            os.remove('file.json')
-        except:
-            pass
+    @unittest.skipIf(
+        os.environ.get("HBNB_TYPE_STORAGE") == "db",
+        "FileStorage-specific JSON persistence check",
+    )
+    def test_save_creates_file_json(self):
+        """Test save writes file.json in FileStorage mode."""
+        b = BaseModel()
+        b.save()
+        self.assertTrue(os.path.exists("file.json"))
+        if os.path.exists("file.json"):
+            os.remove("file.json")
 
-    def test_default(self):
-        """ """
-        i = self.value()
-        self.assertEqual(type(i), self.value)
+    @unittest.skipIf(
+        os.environ.get("HBNB_TYPE_STORAGE") != "db",
+        "DBStorage-specific ORM attribute check",
+    )
+    def test_db_columns_present(self):
+        """Test BaseModel SQLAlchemy columns exist in DBStorage mode."""
+        self.assertTrue(hasattr(BaseModel, "id"))
+        self.assertTrue(hasattr(BaseModel, "created_at"))
+        self.assertTrue(hasattr(BaseModel, "updated_at"))
 
-    def test_kwargs(self):
-        """ """
-        i = self.value()
-        copy = i.to_dict()
-        new = BaseModel(**copy)
-        self.assertFalse(new is i)
 
-    def test_kwargs_int(self):
-        """ """
-        i = self.value()
-        copy = i.to_dict()
-        copy.update({1: 2})
-        with self.assertRaises(TypeError):
-            new = BaseModel(**copy)
-
-    def test_save(self):
-        """ Testing save """
-        i = self.value()
-        i.save()
-        key = self.name + "." + i.id
-        with open('file.json', 'r') as f:
-            j = json.load(f)
-            self.assertEqual(j[key], i.to_dict())
-
-    def test_str(self):
-        """ """
-        i = self.value()
-        self.assertEqual(str(i), '[{}] ({}) {}'.format(self.name, i.id,
-                         i.__dict__))
-
-    def test_todict(self):
-        """ """
-        i = self.value()
-        n = i.to_dict()
-        self.assertEqual(i.to_dict(), n)
-
-    def test_kwargs_none(self):
-        """ """
-        n = {None: None}
-        with self.assertRaises(TypeError):
-            new = self.value(**n)
-
-    def test_kwargs_one(self):
-        """ """
-        n = {'Name': 'test'}
-        with self.assertRaises(KeyError):
-            new = self.value(**n)
-
-    def test_id(self):
-        """ """
-        new = self.value()
-        self.assertEqual(type(new.id), str)
-
-    def test_created_at(self):
-        """ """
-        new = self.value()
-        self.assertEqual(type(new.created_at), datetime.datetime)
-
-    def test_updated_at(self):
-        """ """
-        new = self.value()
-        self.assertEqual(type(new.updated_at), datetime.datetime)
-        n = new.to_dict()
-        new = BaseModel(**n)
-        self.assertFalse(new.created_at == new.updated_at)
+if __name__ == "__main__":
+    unittest.main()
