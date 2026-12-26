@@ -18,13 +18,28 @@ cat <<'HTML' >/data/web_static/releases/test/index.html
 </html>
 HTML
 
-ln -sf /data/web_static/releases/test /data/web_static/current
+rm -rf /data/web_static/current
+ln -s /data/web_static/releases/test /data/web_static/current
 chown -R ubuntu:ubuntu /data/
 
-NGINX_CFG="/etc/nginx/sites-available/default"
-if ! grep -q "location /hbnb_static/" "$NGINX_CFG"; then
-    sed -i 's|location / {|location /hbnb_static/ {\n        alias /data/web_static/current/;\n    }\n\n    location / {|' "$NGINX_CFG"
-fi
+cat <<'NGINX' >/etc/nginx/sites-available/default
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
 
-service nginx restart || true
+    root /var/www/html;
+    index index.html index.htm index.nginx-debian.html;
+    server_name _;
+
+    location /hbnb_static/ {
+        alias /data/web_static/current/;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+NGINX
+
+service nginx restart
 exit 0

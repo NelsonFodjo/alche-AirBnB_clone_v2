@@ -2,11 +2,12 @@
 """Creates and distributes a web_static archive to target web servers."""
 import os
 from datetime import datetime
-from fabric.api import env, local, put, run
+from fabric.api import env, local, put, run, runs_once, settings
 
 env.hosts = ["18.233.166.21", "54.164.53.45"]
 
 
+@runs_once
 def do_pack():
     """Pack web_static into versions/web_static_<timestamp>.tgz."""
     if not os.path.exists("versions"):
@@ -32,23 +33,24 @@ def do_deploy(archive_path):
     remote_tmp = "/tmp/{}".format(filename)
     release_dir = "/data/web_static/releases/{}".format(name_no_ext)
 
-    if put(archive_path, remote_tmp).failed:
-        return False
-    if run("mkdir -p {}".format(release_dir)).failed:
-        return False
-    if run("tar -xzf {} -C {}/".format(remote_tmp, release_dir)).failed:
-        return False
-    if run("rm {}".format(remote_tmp)).failed:
-        return False
-    if run("mv {0}/web_static/* {0}/".format(release_dir)).failed:
-        return False
-    if run("rm -rf {}/web_static".format(release_dir)).failed:
-        return False
-    if run("rm -rf /data/web_static/current").failed:
-        return False
-    if run("ln -s {}/ /data/web_static/current".format(release_dir)).failed:
-        return False
+    with settings(warn_only=True):
+        if put(archive_path, remote_tmp).failed:
+            return False
+        commands = [
+            "rm -rf {0}",
+            "mkdir -p {0}",
+            "tar -xzf {1} -C {0}/",
+            "rm {1}",
+            "mv {0}/web_static/* {0}/",
+            "rm -rf {0}/web_static",
+            "rm -rf /data/web_static/current",
+            "ln -s {0}/ /data/web_static/current",
+        ]
+        for command in commands:
+            if run(command.format(release_dir, remote_tmp)).failed:
+                return False
 
+    print("New version deployed!")
     return True
 
 
