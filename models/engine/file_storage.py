@@ -67,6 +67,10 @@ class FileStorage:
             if cls is not None:
                 self.__objects[key] = cls(**obj_dict)
 
+    def close(self):
+        """Reload objects from the JSON file."""
+        self.reload()
+
     def delete(self, obj=None):
         """Delete obj from __objects if present and save changes."""
         if obj is None:

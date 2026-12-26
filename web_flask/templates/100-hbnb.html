@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<HTML lang="en">
+    <HEAD>
+        <META charset="utf-8">
+        <TITLE>AirBnB clone</TITLE>
+        <LINK rel="shortcut icon" href="../static/images/icon.png">
+        <LINK rel="stylesheet" href="../static/styles/4-common.css">
+        <LINK rel="stylesheet" href="../static/styles/3-header.css">
+        <LINK rel="stylesheet" href="../static/styles/3-footer.css">
+        <LINK rel="stylesheet" href="../static/styles/6-filters.css">
+        <LINK rel="stylesheet" href="../static/styles/8-places.css">
+    </HEAD>
+    <BODY>
+        <HEADER>
+            <DIV id="header_logo"></DIV>
+        </HEADER>
+        <DIV class="container">
+            <SECTION class="filters">
+                <BUTTON>Search</BUTTON>
+                <DIV class="locations">
+                    <H3>States</H3>
+                    <H4>&nbsp;</H4>
+                    <UL class="popover">
+                    {% for state in states %}
+                        <LI><H2>{{ state.name }}</H2>
+                            <UL>
+                            {% for city in state.cities|sort(attribute="name") %}
+                                <LI><H4>{{ city.name }}</H4></LI>
+                            {% endfor %}
+                            </UL>
+                        </LI>
+                    {% endfor %}
+                    </UL>
+                </DIV>
+                <DIV class="filter_amenities">
+                    <H3>Amenities</H3>
+                    <H4>&nbsp;</H4>
+                    <UL class="popover">
+                    {% for amenity in amenities %}
+                        <LI><H4>{{ amenity.name }}</H4></LI>
+                    {% endfor %}
+                    </UL>
+                </DIV>
+            </SECTION>
+            <SECTION class="places">
+                <H1>Places</H1>
+                {% for place in places %}
+                <ARTICLE>
+                    <DIV class="headline">
+                        <H2>{{ place.name }}</H2>
+                        <DIV class="price_by_night">${{ place.price_by_night }}</DIV>
+                    </DIV>
+                    <DIV class="information">
+                        <DIV class="max_guest">
+                            <DIV class="guest_icon"></DIV>
+                            <P>{{ place.max_guest }} Guest{{ "s" if place.max_guest != 1 }}</P>
+                        </DIV>
+                        <DIV class="number_rooms">
+                            <DIV class="bed_icon"></DIV>
+                            <P>{{ place.number_rooms }} Bedroom{{ "s" if place.number_rooms != 1 }}</P>
+                        </DIV>
+                        <DIV class="number_bathrooms">
+                            <DIV class="bath_icon"></DIV>
+                            <P>{{ place.number_bathrooms }} Bathroom{{ "s" if place.number_bathrooms != 1 }}</P>
+                        </DIV>
+                    </DIV>
+                    {% set owner = users.get(place.user_id) %}
+                    <DIV class="user"><B>Owner</B>: {% if owner %}{{ owner.first_name or "" }} {{ owner.last_name or "" }}{% endif %}</DIV>
+                    <DIV class="description">
+                        {{ (place.description or "")|safe }}
+                    </DIV>
+                </ARTICLE>
+                {% endfor %}
+            </SECTION>
+        </DIV>
+        <FOOTER>
+            <P>Holberton School</P>
+        </FOOTER>
+    </BODY>
+</HTML>
