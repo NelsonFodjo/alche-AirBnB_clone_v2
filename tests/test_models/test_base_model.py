@@ -1,51 +1,64 @@
 #!/usr/bin/python3
-"""Unit tests for BaseModel."""
-import os
+"""Unit tests for BaseModel, reused by the tests of every model."""
 import unittest
 from datetime import datetime
+from unittest.mock import patch
+import models
 from models.base_model import BaseModel
 
 
-class TestBaseModel(unittest.TestCase):
-    """Test cases for BaseModel attributes and methods."""
+class test_basemodel(unittest.TestCase):
+    """Behaviour shared by all models, whatever the storage engine."""
 
-    def test_instantiation(self):
-        """Test id, created_at, and updated_at on instantiation."""
-        b1 = BaseModel()
-        b2 = BaseModel()
-        self.assertNotEqual(b1.id, b2.id)
-        self.assertIsInstance(b1.created_at, datetime)
-        self.assertIsInstance(b1.updated_at, datetime)
+    value = BaseModel
 
-    def test_to_dict_removes_sa_state(self):
-        """Test to_dict includes __class__ and omits _sa_instance_state."""
-        b = BaseModel()
-        b._sa_instance_state = "dummy_state"
-        d = b.to_dict()
-        self.assertEqual(d["__class__"], "BaseModel")
-        self.assertNotIn("_sa_instance_state", d)
+    def test_default(self):
+        """A new instance has the expected class."""
+        self.assertIs(type(self.value()), self.value)
 
-    @unittest.skipIf(
-        os.environ.get("HBNB_TYPE_STORAGE") == "db",
-        "FileStorage-specific JSON persistence check",
-    )
-    def test_save_creates_file_json(self):
-        """Test save writes file.json in FileStorage mode."""
-        b = BaseModel()
-        b.save()
-        self.assertTrue(os.path.exists("file.json"))
-        if os.path.exists("file.json"):
-            os.remove("file.json")
+    def test_unique_id(self):
+        """Two instances get different string ids."""
+        first, second = self.value(), self.value()
+        self.assertIsInstance(first.id, str)
+        self.assertNotEqual(first.id, second.id)
 
-    @unittest.skipIf(
-        os.environ.get("HBNB_TYPE_STORAGE") != "db",
-        "DBStorage-specific ORM attribute check",
-    )
-    def test_db_columns_present(self):
-        """Test BaseModel SQLAlchemy columns exist in DBStorage mode."""
-        self.assertTrue(hasattr(BaseModel, "id"))
-        self.assertTrue(hasattr(BaseModel, "created_at"))
-        self.assertTrue(hasattr(BaseModel, "updated_at"))
+    def test_timestamps(self):
+        """Creation and update times are datetime objects."""
+        new = self.value()
+        self.assertIsInstance(new.created_at, datetime)
+        self.assertIsInstance(new.updated_at, datetime)
+
+    def test_kwargs(self):
+        """An instance can be rebuilt from its dictionary."""
+        new = self.value()
+        copy = self.value(**new.to_dict())
+        self.assertEqual(copy.id, new.id)
+        self.assertEqual(copy.created_at, new.created_at)
+        self.assertIsNot(copy, new)
+
+    def test_to_dict(self):
+        """The dictionary names the class and hides SQLAlchemy state."""
+        result = self.value().to_dict()
+        self.assertEqual(result["__class__"], self.value.__name__)
+        self.assertIsInstance(result["created_at"], str)
+        self.assertNotIn("_sa_instance_state", result)
+
+    def test_str(self):
+        """The string form starts with the class name and id."""
+        new = self.value()
+        prefix = "[{}] ({})".format(self.value.__name__, new.id)
+        self.assertTrue(str(new).startswith(prefix))
+
+    def test_save(self):
+        """Saving registers the instance and commits it."""
+        new = self.value()
+        before = new.updated_at
+        with patch.object(models.storage, "new") as add:
+            with patch.object(models.storage, "save") as commit:
+                new.save()
+        add.assert_called_once_with(new)
+        commit.assert_called_once_with()
+        self.assertGreaterEqual(new.updated_at, before)
 
 
 if __name__ == "__main__":

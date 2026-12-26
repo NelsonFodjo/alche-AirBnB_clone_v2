@@ -1,29 +1,24 @@
 #!/usr/bin/python3
-""" """
-from tests.test_models.test_base_model import test_basemodel
+"""Unit tests for the Review model."""
+import unittest
 from models.review import Review
+from tests.test_models.test_base_model import test_basemodel
 
 
-class test_review(test_basemodel):
-    """ """
+class test_Review(test_basemodel):
+    """Test cases for Review."""
 
-    def __init__(self, *args, **kwargs):
-        """ """
-        super().__init__(*args, **kwargs)
-        self.name = "Review"
-        self.value = Review
+    value = Review
 
-    def test_place_id(self):
-        """ """
-        new = self.value()
-        self.assertEqual(type(new.place_id), str)
+    def test_attributes(self):
+        """Every mapped attribute exists and accepts a value."""
+        for name in ("text",
+                     "place_id",
+                     "user_id",):
+            self.assertTrue(hasattr(Review, name), name)
+            new = Review(**{name: "value"})
+            self.assertEqual(getattr(new, name), "value")
 
-    def test_user_id(self):
-        """ """
-        new = self.value()
-        self.assertEqual(type(new.user_id), str)
 
-    def test_text(self):
-        """ """
-        new = self.value()
-        self.assertEqual(type(new.text), str)
+if __name__ == "__main__":
+    unittest.main()

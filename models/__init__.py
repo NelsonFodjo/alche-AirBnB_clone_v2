@@ -12,3 +12,11 @@ else:
     storage = FileStorage()
 
 storage.reload()
+
+from models.base_model import BaseModel  # noqa: E402,F401
+from models.user import User  # noqa: E402,F401
+from models.state import State  # noqa: E402,F401
+from models.city import City  # noqa: E402,F401
+from models.amenity import Amenity  # noqa: E402,F401
+from models.place import Place  # noqa: E402,F401
+from models.review import Review  # noqa: E402,F401
